@@ -1,0 +1,330 @@
+
+  Aiming, Visualization & Precision Tools (1–15)
+
+  1. Implement a 'Ghost Rebound' preview toggle where holding Shift extends the aiming laser by one additional low-
+  opacity bounce segment at the cost of a slightly slower charge speed. Integrate a subtle chromatic aberration pulse
+  along the laser line whenever the projected angle aligns directly with a high-value target.
+  2. Implement a 'Protractor Snap' modifier where holding Alt while aiming locks the firing angle to 5-degree
+  increments for geometric consistency. Integrate a soft mechanical click sound and a faint radial degree-readout arc
+  around the launcher as the angle steps between increments.
+  3. Implement a 'Last-Shot Trace' overlay that leaves a fading dotted-line silhouette of your previous projectile's
+  exact path for the next turn. Integrate a colour-coded heat gradient along the trace that highlights where the
+  projectile lost or gained the most velocity.
+  4. Implement a 'Corner Pocket' indicator that subtly illuminates tight 90-degree wall intersections when a single
+  projectile can trigger a double-ricochet within a 10-pixel radius. Integrate a crisp, dual-tone chime and a spark
+  burst when the player successfully threads a shot into the highlighted corner.
+  5. Implement a 'Velocity Scrubbing' wheel allowing the player to scroll the mouse wheel while aiming to preview how
+  different launch speeds affect elastic wall deformation and bounce angles. Integrate a dynamic pitch-shifting hum
+  and line-thickness scaling that visually communicates the selected power tier.
+  6. Implement a 'Split-Vector Waypoint' tool allowing players to drop up to two linked holographic nodes on opposite
+  walls to measure symmetrical diamond-bank paths. Integrate a faint laser-grid shimmer between the nodes that turns
+  emerald green when the entry and exit angles are mathematically equal.
+  7. Implement a 'Danger Zone' trajectory warning that flashes the tail end of the aim line crimson if the predicted
+  post-bounce path heads back toward the player's own vulnerable core. Integrate a low-frequency heartbeat thrum that
+  speeds up the longer the player holds an unsafe firing angle.
+  8. Implement a 'Magnifier Pip' window that pops up in the corner of the screen when aiming near a wall edge within
+  2 degrees of a grazing miss. Integrate a precision crosshair reticle inside the pip that emits a lock-on beep when
+  the graze threshold is cleared.
+  9. Implement a 'Spin English' dial where dragging horizontally after locking an angle imparts left or right spin,
+  curving the post-bounce trajectory by up to 15 degrees. Integrate a swirling particle aura around the projectile
+  and a vinyl-scratch audio accent at the moment the spin bites into the wall surface.
+  10. Implement a 'Bookmark Angle' hotkey (Q) that saves the current aim vector as a translucent cyan guideline on
+  the board so players can compare two candidate routes. Integrate a camera-shutter sound on save and a quick delta-
+  angle readout showing the exact degree difference between the active aim and the bookmarked line.
+  11. Implement a 'Pixel Nudge' keyboard control using the A and D keys while the mouse is held down to adjust the
+  firing angle by 0.1-degree micro-steps. Integrate a tactile digital tick sound and a micro-dial HUD indicator that
+  flashes whenever a micro-adjustment switches a predicted miss into a hit.
+  12. Implement a 'Symmetry Mirror' overlay triggered by pressing Tab that projects a temporary center-line axis
+  across the board to help line up cross-table bank shots. Integrate a subtle glass-refraction ripple across the
+  mirror axis whenever the aiming laser intersects the exact midpoint of the board.
+  13. Implement a 'Focal Lock' target tagger where middle-clicking an enemy or bumper pins a persistent incidence-
+  angle ring around it. Integrate a dynamic colour shift on the ring that transitions from amber to electric blue
+  when your current wall-bounce trajectory intersects its hitbox.
+  14. Implement a 'Trajectory Shadow' memory system that records the top three highest-scoring shot paths of the
+  match and lets you toggle them on during pause or setup phases. Integrate a holographic replay ribbon that traces
+  those historic paths with floating score badges at each impact vertex.
+  15. Implement a 'Blind-Spot Radar' pulse that outlines obscured targets behind destructible cover whenever the
+  player's predicted third bounce passes within 50 pixels of them. Integrate a sonar ping audio cue and an expanding
+  concentric ripple over the hidden target's silhouette.
+
+  Ricochet Physics & Board Interactions (16–30)
+
+  16. Implement 'Super-Elastic' wall segments that temporarily supercharge a projectile's speed by 25% if hit within
+  a narrow 15-degree sweet spot. Integrate a neon shockwave ripple along the wall bezel and a rising synth whoosh
+  that trails the accelerated projectile.
+  17. Implement 'Dampening Foam' hazards on select arena borders that absorb 40% of kinetic energy and flatten the
+  rebound angle unless bypassed via a high-spin bank. Integrate a muffled thud sound and a burst of compressed foam
+  particulates that briefly cling to the slowed projectile.
+  18. Implement 'Fracture Walls' that crack on the first bank shot and shatter open on the second to reveal hidden
+  shortcut corridors or bonus pockets behind the arena border. Integrate progressive glass-stress visuals and a
+  resonant crystalline shatter effect when the wall finally gives way.
+  19. Implement 'Phase Bumpers' that alternate between solid reflective surfaces and pass-through energy gates every
+  two bounces on the board. Integrate a rhythmic metronome pulse and a holographic wireframe state indicator so
+  players can time multi-bank chains through the gates.
+  20. Implement 'Magnetized Corners' that subtly bend the trajectory of passing projectiles toward the pocket if they
+  pass within a narrow gravitational radius without touching the wall. Integrate a visible magnetic field distortion
+  and a metallic hum that intensifies the closer the projectile skims the corner.
+  21. Implement 'Prism Dividers' placed mid-board that split a single incoming bank shot into two 45-degree sub-
+  projectiles after at least two prior wall bounces. Integrate a rainbow dispersion flash at the point of split and
+  harmonized stereo chime panning for the two diverging projectiles.
+  22. Implement 'Conveyor Rails' along specific wall edges that add tangential velocity to any projectile banking off
+  them in the direction of the belt's travel. Integrate animated directional chevrons on the rail surface and a
+  revving turbine sound when a projectile rides the boost direction.
+  23. Implement 'Ricochet Echo' pads that spawn a delayed, 50%-damage stationary shockwave at the exact wall impact
+  point 0.5 seconds after the projectile bounces away. Integrate a glowing afterimage ring on the wall that counts
+  down with a rapid three-beat pulse before detonating.
+  24. Implement 'Momentum Transfer' blocks that slide one grid unit along their track whenever struck by a bank shot,
+  dynamically reshaping the geometry for subsequent bounces in the same volley. Integrate a heavy pneumatic slide
+  sound and glowing floor-track sparks that show the block's new resting lock position.
+  25. Implement 'One-Way Mirrors' that act as solid reflective walls from the front face but allow projectiles banked
+  from behind the mirror to pass straight through unimpeded. Integrate a directional silvered sheen on the reflective
+  side and a ripple-through water effect when penetrated from the rear.
+  26. Implement 'Pinball Slingshot' bumpers in the lower corners that violently kick projectiles at a fixed 60-degree
+  upward angle while adding +1 to the chain multiplier. Integrate a snappy solenoid clack, a flash of arcade bulb
+  lighting along the bumper rim, and an instant 'SLINGSHOT!' floating badge.
+  27. Implement 'Portal Seam' wall pairs where banking off a colour-coded wall segment warps the projectile out of
+  its paired partner wall while preserving its exact incidence angle and speed. Integrate a dimensional tear particle
+  effect at both seams and a Doppler-shifted warp tone as the projectile crosses the board.
+  28. Implement 'Resonance Pillars' that charge up each time a projectile bounces off them within a single shot,
+  discharging a board-wide chain-lightning arc on the third consecutive hit. Integrate escalating pitch tones on hits
+  one and two, culminating in a screen-edge thunder flash and a 'RESONANCE OVERLOAD' callout on hit three.
+  29. Implement 'Pivot Paddles' embedded in the arena walls that rotate 45 degrees after every shot, forcing players
+  to read ahead and plan for next turn's geometry. Integrate a mechanical gear-ratchet animation and a ghostly
+  preview outline showing the paddle's next orientation.
+  30. Implement 'Graze Boost' physics where skimming a wall at an angle shallower than 10 degrees prevents bounce
+  deceleration and ignites the projectile for bonus burn damage. Integrate a trail of white-hot friction sparks along
+  the wall surface and a searing metal-on-metal screech.
+
+  Scoring, Combos & Announcer Systems (31–45)
+
+  31. Implement a 'Geometry Master' bonus triggered when a single shot forms a closed polygon (triangle, rectangle,
+  or pentagon) across three or more wall bounces before striking a target. Integrate a brief neon wireframe overlay
+  that fills the completed polygon shape on the board alongside a 'PERFECT TRIANGLE!' announcer popup.
+  32. Implement a 'Long-Haul Distance' multiplier that scales projectile damage based on total pixel distance
+  traveled across all bounces before final impact. Integrate a live odometer counter tethered to the projectile in
+  flight that ticks upward with a rising reel sound and bursts into gold numerals on hit.
+  33. Implement a 'Thread the Needle' detection system that awards bonus points when a banked projectile passes
+  through a gap narrower than twice its own diameter without touching either obstacle. Integrate a brief slow-motion
+  micro-freeze as the projectile clears the gap, accompanied by a sharp intake-of-breath sound and a 'RAZOR THIN!'
+  text slash.
+  34. Implement a 'Clean Sweep' chain bonus when a single banked shot destroys three or more targets on different
+  legs of its ricochet path. Integrate sequential musical chord stabs that climb an octave per target and a
+  connecting laser ribbon that briefly links all destroyed targets on screen.
+  35. Implement a 'Symmetry Bonus' detector that rewards shots whose entry angle on the left wall mirrors their exit
+  angle off the right wall within a 2-degree tolerance. Integrate a balanced Zen bell chime and a dual-sided 'MIRROR
+  BANK x2' calligraphy banner across the center of the arena.
+  36. Implement a 'Clutch Bounce' mechanic where the final bounce before a projectile expires gains a 50% critical-
+  hit window if it strikes a target within its last 100 pixels of range. Integrate a flickering red ember trail on
+  the dying projectile and an explosive 'LAST BREATH!' kinetic typography pop on impact.
+  37. Implement a 'Combo Meter Decay' freeze where landing consecutive multi-bank shots without a direct zero-bounce
+  shot locks the multiplier floor so it cannot drop below x3. Integrate a frost-rim border effect around the HUD
+  multiplier gauge and a metallic vault-lock sound when the floor is secured.
+  38. Implement a 'Bank-Only' streak tracker that increments a special badge counter for every consecutive turn the
+  player scores damage exclusively after at least two wall bounces. Integrate an evolving heraldic emblem next to the
+  score readout that ignites with blue fire and triggers a 'PURIST STREAK!' callout at 5, 10, and 15 shots.
+  39. Implement a 'Billiard Kiss' reward when the player's banked projectile ricochets off one movable hazard or
+  enemy directly into a second target. Integrate a crisp pool-ball clack audio sample and an intersecting dual-ring
+  shockwave with 'CAROM SHOT!' floating text at the collision point.
+  40. Implement a 'Zero-Waste' accuracy bonus awarded at the end of a wave if every fired projectile achieved at
+  least one wall bank and one target hit before despawning. Integrate a post-wave telemetry breakdown card that
+  stamps a golden '100% EFFICIENCY' seal onto the board with a satisfying hydraulic press sound.
+  41. Implement an 'Apex Predator' callout when a projectile hits a target at the exact vertex where two wall-bounce
+  trajectories would cross. Integrate a crosshair flash over the impact site and a bass-heavy announcer voice line
+  layered under a stylized 'VERTEX STRIKE' badge.
+  42. Implement a 'Momentum Cascade' jackpot where every bounce past the fourth in a single shot adds a flat +500
+  style bonus and increases projectile size by 10%. Integrate a crowd-gasp or synth-riser audio layer that swells
+  with each bounce past four, ending in a 'GODLIKE GEOMETRY!' screen banner.
+  43. Implement a 'Corner-to-Corner' diagonal achievement trigger when a projectile banks off two opposite corner
+  pockets in a single flight before hitting a target. Integrate a sweeping diagonal light beam across the arena floor
+  and a 'COAST TO COAST!' neon sign animation over the target.
+  44. Implement a 'No-Look Return' bonus when a projectile banks off the far back wall and strikes a target from
+  behind its shielded front arc. Integrate a shattered-shield icon animation, a punchy backstab audio sting, and a
+  'BLINDSIDED!' text popup tilted at the impact angle.
+  45. Implement a 'Style Grade' ticker (D, C, B, A, S, SS) in the HUD margin that evaluates variety of bank angles
+  rather than raw spam. Integrate dynamic background music stems that unmute additional percussion and bass layers as
+  the player climbs into S and SS bank ranks.
+
+  Projectile Types & Active Modifiers (46–60)
+
+  46. Implement a 'Remote Detonation' secondary input where pressing Spacebar mid-flight forces the projectile to
+  immediately bounce 90 degrees toward the nearest target as if hitting an invisible wall. Integrate a localized air-
+  burst ring in mid-air and a sharp directional thruster sound with a 'VECTOR SNAP!' floating tag.
+  47. Implement a 'Cluster Bank' ammo variant that remains intact on the first wall bounce, splits into three
+  parallel darts on the second bounce, and converges back on the third. Integrate a synchronized three-part harmonic
+  tone on split and glowing formation lines connecting the trio in flight.
+  48. Implement a 'Drill-Tip' toggle that lets a projectile pierce straight through its first target without losing
+  its trajectory, allowing it to bank off the wall behind the target for a double-hit return. Integrate a high-RPM
+  drill whine as it bores through the target and a 'PIERCE & BANK!' dual-hit counter above the enemy.
+  49. Implement a 'Rubberized Heavy' slug that moves 30% slower than standard shots but gains 20% more knockback and
+  damage with every consecutive wall bounce up to five bounces. Integrate a deepening sub-bass thump on each wall
+  impact and a growing molten-orange core glow inside the slug.
+  50. Implement a 'Tether Shot' mode where the projectile leaves a taut energy wire anchored to each wall vertex it
+  bounces off, slicing any enemies caught inside the wire triangle when the shot ends. Integrate a humming laser-wire
+  visual between bounce anchors and a whip-crack snap sound when the wire constricts and clears the enclosed area.
+  51. Implement a 'Skip-Stone' modifier that allows the projectile to hop over low floor hazards or pits for 0.3
+  seconds immediately following any wall bank. Integrate an upward arc shadow effect beneath the projectile and a
+  water-skipping plip sound each time it clears a hazard while airborne.
+  52. Implement a 'Time-Dilated' charge shot where holding the fire button for two full seconds launches a hyper-
+  velocity round that leaves the entire board in 25% slow-motion until its second bounce completes. Integrate a
+  desaturating screen vignette during the slow-mo window and a thunderous sonic-boom snap when normal time resumes.
+  53. Implement a 'Boomerang Core' infusion that causes the projectile, after its final wall bank, to curve smoothly
+  back toward the player's launcher—granting a free instant reload if caught. Integrate a rhythmic spinning whoosh
+  sound and a flashing 'CATCH READY!' indicator ring around the launcher paddle.
+  54. Implement a 'Paint-Tag' utility round that coats any wall segment it hits with reflective neon gel for three
+  turns, granting +1 free multiplier to all subsequent shots banked off that painted spot. Integrate a vibrant
+  splatter decal on the wall bezel and an effervescent sizzling audio cue whenever a later shot hits the painted zone.
+  55. Implement a 'Magnetic Beacon' dart that sticks into the first wall it hits instead of bouncing, acting as a
+  temporary spherical bumper that deflects all subsequent shots for the next 10 seconds. Integrate a deployable
+  tripod animation on the wall and a pulsing radar ring showing the beacon's deflection radius.
+  56. Implement an 'Overcharge Ricochet' gamble where players can double-tap fire to boost bounce count from 3 to 6,
+  at the risk of the projectile exploding prematurely if any bounce angle is sharper than 30 degrees. Integrate an
+  unstable crackling lightning aura around the projectile and a warning Geiger-counter click when approaching a sharp
+  corner.
+  57. Implement a 'Echo Clone' modifier that spawns a phantom projectile 0.25 seconds behind the main shot, following
+  the exact same bank trajectory to break multi-layered armor in a single turn. Integrate a translucent cyan ghost
+  trail and a tight slapback delay audio effect on every wall and target impact.
+  58. Implement a 'Gravity Well' payload that briefly pulls nearby targets 30 pixels toward the wall impact point
+  each time the projectile banks, herding enemies into the path of the next bounce leg. Integrate an inward-spiraling
+  dust vortex at each wall bounce and a reverse-cymbal suction sound effect.
+  59. Implement a 'Ricochet Mine' layer that drops a tiny proximity micro-charge at every wall vertex the projectile
+  bounces off, detonating if a patrol enemy later walks past that wall. Integrate a blinking amber LED pip at each
+  bounce coordinate and a tactical 'TRAP SET' HUD confirmation chirp.
+  60. Implement a 'Harmonic Wave' beam that fires a continuous 1-second laser pulse after the projectile's path
+  finishes, retracing the exact multi-bank path at instant light speed. Integrate a blinding neon trace-back flash
+  along the path and a searing sci-fi beam discharge sound.
+
+  Arena Feedback, Game Feel & Meta-Tactics (61–75)
+
+  61. Implement a 'Kill-Cam Trajectory Replay' on the final shot of a boss or stage that replays the winning multi-
+  bank shot at 50% speed with an orbiting or zoomed camera follow. Integrate a stylized blueprint grid overlay during
+  the replay that stamps the exact angle degrees (e.g., 42.5°) at each wall bounce vertex.
+  62. Implement a 'Wall Wear & Tear' persistence system where repeatedly banking off the exact same 20-pixel wall
+  zone leaves glowing scorch marks and eventually exposes an overcharged copper conduit worth bonus points. Integrate
+  progressive sparking particle emitters on worn wall spots and an electric arc sound when the conduit is finally
+  exposed.
+  63. Implement a 'Tactical Ruler' grid toggle (G) that overlays subtle 100-pixel coordinate hash marks along all
+  four arena walls for players who use mathematical diamond-system aiming. Integrate glowing tick-mark highlights
+  that brighten in real time directly opposite the player's current cursor position.
+  64. Implement a 'Near-Miss Graze' detector when a multi-banked shot misses a high-value target by less than 5
+  pixels. Integrate a localized wind-rustle sound on the target, a slight wobble animation on its sprite, and a
+  teasing 'SO CLOSE! (3px)' micro-callout to encourage rapid retry adjustments.
+  65. Implement a 'Rhythm Bank' cadence bonus that rewards the player with faster reload speed if they fire their
+  next shot on the exact musical beat following their previous projectile's final impact. Integrate a subtle pulsing
+  beat-ring around the launcher and a crisp hi-hat accent with a 'ON BEAT!' flash when timed correctly.
+  66. Implement a 'Board Tilt' emergency nudge (Space + directional key once per wave) that shifts the entire arena
+  table by 3 degrees mid-flight to salvage a slightly mis-aimed bank shot. Integrate a heavy pinball cabinet bump
+  sound, a brief screen-shake jolt, and a 'TILT WARNING!' amber LED flash on the HUD border.
+  67. Implement a 'Shot Recipe' logbook in the pause or post-game menu that automatically diagrams the player's
+  highest-multiplier bank shot of the session as a shareable vector card. Integrate an animated SVG-style line draw
+  that replays the recorded shot trajectory with stamped badges for 'Triple Bank' and total damage dealt.
+  68. Implement a 'Dynamic Crowd / Arena Reactive Border' where the outer frame of the game board lights up with
+  traveling LED chase patterns proportional to the current active bounce chain. Integrate a stereo-panned audio sweep
+  that follows the LED chase around the left, top, and right speakers as the projectile ricochets around the room.
+  69. Implement a 'Target Telegraph' Laser for enemy turrets that projects their own upcoming bank-shot attack path
+  one turn in advance so the player can either dodge or intercept the bounce vertex. Integrate a pulsing crimson
+  warning line with directional hazard chevrons and a rising alarm klaxon on the final second before they fire.
+  70. Implement a 'Ricochet Parry' mechanic where firing your projectile so that it collides head-on with an incoming
+  enemy bank shot mid-flight reflects both projectiles back at 2x speed. Integrate a frame-freeze impact flash, a
+  resonant katana-clash metallic ring, and a bold 'COUNTER-BANK!' banner across the collision point.
+  71. Implement a 'Wind / Airflow Drift' environmental modifier on advanced boards where a visible cross-breeze
+  gently curves long-distance bank legs by a predictable arc. Integrate drifting ambient dust motes across the arena
+  floor and a dynamic wind-vector arrow on the HUD that updates the aiming preview's curve in real time.
+  72. Implement a 'Bounty Pocket' roulette where a random 40-pixel section of the arena wall is highlighted gold each
+  turn; banking a shot off that specific spot before hitting an enemy triples gold or score drops. Integrate a slot-
+  machine jingle and a shower of holographic coins erupting from the wall bezel the instant the projectile kisses the
+  golden zone.
+  73. Implement a 'Dead-Angle Indicator' that dims segments of the arena wall where an obstacle makes a clean single-
+  bounce hit on the current target geometrically impossible. Integrate a subtle crosshatch shadow shader over blocked
+  wall zones so the player's eye is naturally drawn to viable open bank corridors.
+  74. Implement a 'Chain-Freeze' pause buffer that briefly pauses the projectile for 80 milliseconds at each wall
+  impact vertex during 3+ bounce chains, giving the player's eye time to track high-speed geometry. Integrate a
+  punchy directional impact spark cone and an escalating musical marimba or synth note at each freeze-frame vertex.
+  75. Implement a 'Signature Shot' customizer allowing players to unlock and equip distinct trail shaders and
+  announcer voice packs (e.g., Cyberpunk Tactical, Classic Billiards Commentator, Arcade Synth) for their multi-bank
+  callouts. Integrate custom typography animations and colour palettes for 'Double Bank', 'Triple Bank', and
+  'Multiplier x5' popups that match the equipped theme.
+
+────────────────────────────────────────────────────────────
+> now give me  aproot to get agy to do every signle one efficvetnly
+
+  To get Antigravity (AGY) to implement all 76 features (the original AI Studio prompt + the 75 expansion items)
+  cleanly, without breaking existing physics, running out of context, or creating spaghetti merge conflicts, the
+  secret is Modular Architecture First, then Batched Parallel Execution.
+
+  You can either copy-paste the Master Prompt below directly into a new chat (or pair it with /goal or /teamwork), or
+  tell me "Run this now" right here and I will execute it immediately.
+  ──────
+  Option 1: Copy-Paste Master Prompt (Best with /goal or /teamwork)
+
+  │ Tip: Prefix this prompt with /goal if you want a single relentless agent to grind through every batch until all
+  76
+  │ are verified, or /teamwork if you want a multi-agent swarm to build the modules in parallel worktrees.
+
+    /goal Implement all 76 Bank-Shot Tactical & Audio-Visual Expansion features (the original Tactical Ping +
+    Announcer feature plus the 75 expansion items) into this codebase with zero regressions.
+
+    Execute this in 6 strict architectural phases so the code stays modular, extensible, and bug-free:
+
+    ### Phase 0: Shared Event Bus & Extension Hooks (Foundation First)
+    Before building individual features, inspect the codebase and create clean, decoupled hooks so the 76 features
+    don't bloat the core game loop:
+    1. **Ricochet & Trajectory Event Bus**: Emit structured events on `onAimUpdate(trajectoryPoints)`,
+    `onLaunch(projectile)`, `onWallBounce(vertex, angle, wallSegment, bounceIndex)`, `onTargetHit(target,
+    bounceChain, distance, polygons)`, and `onShotEnd(shotTelemetry)`.
+    2. **Unified Announcer & Floating Text Manager**: A single pooled canvas/overlay system that queues kinetic
+    typography popups (`Double Bank`, `Triple Bank`, `RAZOR THIN!`, `PERFECT TRIANGLE!`, etc.), screen banners, and
+    procedural WebAudio/sound synth stings without overlapping clutter.
+    3. **Trajectory Predictor & Overlay Renderer**: A layered rendering pass that supports ghost lines, bookmarks,
+    polygons, rulers, magnifier PIP, and holographic pings.
+
+    ### Phase 1: Aiming, Visualization & Precision Tools (Items 0 + 1–15)
+    Implement the right-click 'Tactical Ping' holographic marker plus items 1–15:
+    - Keyboard/mouse modifiers (`Shift` Ghost Rebound, `Alt` 5° Protractor Snap, Mousewheel Velocity Scrub, `Q`
+    Bookmark Angle, `A/D` 0.1° Pixel Nudge, `Tab` Symmetry Mirror, Middle-click Focal Lock, `G` Tactical Ruler).
+    - Overlays (Last-Shot Heat Trace, Corner Pocket 90° indicator, Split-Vector Waypoints, Danger Zone self-hit
+    warning, Magnifier PIP window, Spin English dial, Top-3 Trajectory Shadows, Blind-Spot Radar pulse).
+    - Verify all overlays render cleanly and toggle without frame drops.
+
+    ### Phase 2: Ricochet Physics & Board Interactions (Items 16–30)
+    Implement modular Wall/Bumper types and physics modifiers:
+    - Wall types: Super-Elastic (15° sweet spot), Dampening Foam, Fracture Walls (2-hit break), One-Way Mirrors,
+    Conveyor Rails, Portal Seam pairs, Wall Wear & Tear copper conduits, Bounty Pocket gold zones.
+    - Mid-board objects & physics: Phase Bumpers, Magnetized Corners, Prism Dividers (split after 2 bounces),
+    Ricochet Echo pads, Momentum Transfer sliding blocks, Pinball Slingshots, Resonance Pillars (3-hit lightning),
+    45° Pivot Paddles, <10° Graze Boost ignition.
+
+    ### Phase 3: Scoring, Combos & Announcer Callouts (Items 31–45)
+    Hook into `onShotEnd` and `onTargetHit` to evaluate geometric achievements and trigger the Audio-Visual
+    Announcer:
+    - Double/Triple Bank & Multiplier x3+ base announcer.
+    - Closed Polygon detector (Geometry Master), Long-Haul odometer multiplier, Thread-the-Needle gap detector, Clean
+    Sweep (3+ targets on different legs), Symmetry Mirror bonus, Clutch Bounce (last 100px crit), Combo Decay freeze,
+    Bank-Only Purist streak, Billiard Kiss carom, Zero-Waste wave accuracy, Vertex Strike, 4+ Bounce Momentum
+    Cascade, Coast-to-Coast diagonal, No-Look Return backstab, and dynamic Style Grade (`D` to `SS`) with reactive
+    audio stems.
+
+    ### Phase 4: Projectile Types & Active Modifiers (Items 46–60)
+    Implement selectable/unlockable ammo modifiers and mid-flight active inputs:
+    - Mid-flight inputs: `Spacebar` Remote 90° Vector Snap, Double-tap Overcharge Gamble (6 bounces, >30° rule),
+    `Space`+Dir Board Tilt nudge.
+    - Ammo payloads: Cluster Bank (3-split/converge), Drill-Tip pierce-and-bank, Rubberized Heavy slug, Tether Shot
+    laser wire triangle, Skip-Stone hazard hop, 2s Time-Dilated slow-mo shot, Boomerang Core catch-reload, Paint-Tag
+    reflective gel, Magnetic Beacon deployable bumper, Echo Clone (0.25s ghost), Gravity Well vortex, Ricochet Mine
+    layer, Harmonic Wave instant trace-back beam.
+
+    ### Phase 5: Arena Feedback, Game Feel & Meta-Tactics (Items 61–75)
+    Implement final polish, enemy interactions, and meta UI:
+    - Kill-Cam 50% speed blueprint replay with vertex degree stamps, Near-Miss (<5px) graze detector, Rhythm Bank
+    on-beat reload bonus, Shot Recipe SVG logbook card, Dynamic LED chase arena border with stereo panning, Enemy
+    Target Telegraph laser, head-on Ricochet Parry counter-bank, Wind/Airflow drift curve, Dead-Angle shadow shader,
+    80ms Chain-Freeze pause buffer on 3+ bounce chains, and Signature Shot theme customizer (Cyberpunk / Billiards /
+    Arcade Synth).
+
+    ### Execution Rules for Efficiency:
+    1. **Batch edits by module** (do not make 76 separate single-feature edits across the whole repo; implement each
+    Phase as a cohesive, well-tested module).
+    2. **Use Procedural Audio & Vector Shaders/Canvas** for all sound effects and VFX so no external asset downloads
+    block progress.
+    3. **Add a Developer Sandbox / Feature Switchboard Menu (`F1` or UI Drawer)** so every wall type, ammo modifier,
+    and aiming tool can be toggled and tested immediately.
+    4. **Run build/lint/tests after each Phase** and fix any errors before moving to the next phase.
