@@ -36,6 +36,7 @@ import { FeatureSwitchboard } from './components/FeatureSwitchboard';
 import { KillComboOverlay } from './components/KillComboOverlay';
 import { PingAnalyticsHeatmap } from './components/PingAnalyticsHeatmap';
 import { PingCooldownCursor } from './components/PingCooldownCursor';
+import { RicochetEfficiencyChart } from './components/RicochetEfficiencyChart';
 import { ActiveShotCallout, ShotAnnouncerOverlay } from './components/ShotAnnouncerOverlay';
 import { SlugInventoryStrip } from './components/SlugInventoryStrip';
 import { TacticalOverlays } from './components/TacticalOverlays';
@@ -655,13 +656,61 @@ export function App() {
             </div>
           </div>
 
+          {/* Dedicated Crown Boss Health Bar (visible only when a Crown Boss is active) */}
+          {(() => {
+            const activeBoss = hud.aliveEnemies.find(
+              (enemy) => enemy.archetype === EnemyArchetype.CrownBoss,
+            );
+            if (!activeBoss) return null;
+            const hpPct = Math.max(
+              0,
+              Math.min(100, Math.round((activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100)),
+            );
+            return (
+              <div
+                data-testid="crown-boss-health-bar"
+                role="progressbar"
+                aria-label="Crown Boss Health"
+                aria-valuenow={activeBoss.hp}
+                aria-valuemin={0}
+                aria-valuemax={activeBoss.maxHp}
+                className="pointer-events-auto w-full max-w-xl flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-[#130c14]/92 border border-amber-400/55 shadow-[0_0_18px_rgba(245,158,11,0.22)]"
+              >
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Crown className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+                  <span className="text-[11px] font-extrabold uppercase tracking-widest text-amber-200 whitespace-nowrap">
+                    Crown Boss
+                  </span>
+                  {activeBoss.isStaggered && (
+                    <span className="px-1.5 py-px rounded bg-cyan-500/20 border border-cyan-400/50 text-[9px] font-mono font-bold uppercase text-cyan-200">
+                      Staggered
+                    </span>
+                  )}
+                </div>
+                <div className="flex-1 h-2.5 rounded-full bg-slate-950/90 border border-amber-500/40 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-amber-300 transition-[width] duration-200 shadow-[0_0_10px_rgba(251,191,36,0.55)]"
+                    style={{ width: `${hpPct}%` }}
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] tabular-nums">
+                  <strong className="text-amber-200">
+                    {activeBoss.hp}/{activeBoss.maxHp}
+                  </strong>
+                  <span className="text-[10px] text-rose-300/90">{hpPct}%</span>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Live Shot Telemetry Row: Aim/Summary + D3 10-Shot Sparkline + Last 3 Shots Log */}
           <div className="pointer-events-auto flex flex-col items-center gap-1 w-full">
             <div className="flex flex-wrap items-center justify-center gap-2">
               <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-1 rounded-lg bg-[#0b1219]/92 border border-slate-700/60 text-xs">
                 {hud.isAiming && hud.previewBankCount !== null ? (
                   <span className="font-semibold text-cyan-300">
-                    PREVIEW: {hud.previewBankCount} Bank{hud.previewBankCount === 1 ? '' : 's'} →{' '}
+                    {hud.expansionConfig.fullRicochetPathPreview ? 'FULL PATH: ' : 'PREVIEW: '}
+                    {hud.previewBankCount} Bank{hud.previewBankCount === 1 ? '' : 's'} →{' '}
                     <strong className="text-amber-300">{hud.previewDamage} DMG</strong>
                   </span>
                 ) : hud.tacticalPingActive && hud.tacticalPingBanks !== null ? (
@@ -716,6 +765,114 @@ export function App() {
                 <strong className="font-mono font-bold text-amber-300 tabular-nums">
                   {hud.bestChainMultiplier > 0 ? `x${hud.bestChainMultiplier}` : '—'}
                 </strong>
+              </div>
+
+              {/* Visual Style Multiplier Meter (Consecutive 4+ Bank Creative Shots) */}
+              <div
+                data-testid="style-multiplier-meter"
+                title="Style Multiplier: consecutive creative hits (banks > 3) without missing. Reach a 3-shot streak to unlock a score multiplier badge!"
+                className={`flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#0b1219]/92 border text-xs shrink-0 transition-colors ${
+                  hud.creativeShotStreak >= 3
+                    ? 'border-fuchsia-400/65 shadow-[0_0_12px_rgba(232,121,249,0.28)]'
+                    : 'border-slate-700/75'
+                }`}
+              >
+                <Sparkles
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    hud.creativeShotStreak >= 3
+                      ? 'text-fuchsia-300'
+                      : hud.creativeShotStreak > 0
+                        ? 'text-amber-300'
+                        : 'text-slate-500'
+                  }`}
+                />
+                <span className="text-[11px] font-semibold text-slate-300 whitespace-nowrap">
+                  Style
+                </span>
+                <div
+                  className="flex items-center gap-1"
+                  aria-label={`${Math.min(hud.creativeShotStreak, 3)} of 3 consecutive creative shots toward score multiplier`}
+                >
+                  {[1, 2, 3].map((pip) => (
+                    <span
+                      key={pip}
+                      className={`w-2.5 h-1.5 rounded-sm transition-colors ${
+                        hud.creativeShotStreak >= pip
+                          ? hud.creativeShotStreak >= 3
+                            ? 'bg-fuchsia-400 shadow-[0_0_6px_rgba(232,121,249,0.75)]'
+                            : 'bg-amber-400'
+                          : 'bg-slate-700/90'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="font-mono text-[10px] font-bold tabular-nums text-slate-300">
+                  {hud.creativeShotStreak >= 3
+                    ? `${hud.creativeShotStreak}★`
+                    : `${hud.creativeShotStreak}/3`}
+                </span>
+                {hud.creativeShotStreak >= 3 && (
+                  <span
+                    data-testid="style-multiplier-badge"
+                    className="px-1.5 py-px rounded bg-fuchsia-500/25 border border-fuchsia-300/70 font-mono text-[10px] font-extrabold text-fuchsia-200 tabular-nums whitespace-nowrap"
+                  >
+                    ×{hud.styleMultiplier} SCORE
+                  </span>
+                )}
+                {(() => {
+                  const ringRadius = 7.5;
+                  const ringCircumference = 2 * Math.PI * ringRadius;
+                  const pct = Math.max(0, Math.min(100, hud.bumperInkCoveragePct));
+                  const dashOffset = ringCircumference * (1 - pct / 100);
+                  return (
+                    <div
+                      data-testid="style-bumper-ink-ring"
+                      title={`Bumper Ink Influence: ${hud.bumperInkPaintedCount}/${hud.totalArenaBumperCount} arena bumpers painted with Bumper Ink (${pct}%)`}
+                      className="flex items-center gap-1 pl-2 ml-0.5 border-l border-slate-700/80"
+                    >
+                      <svg
+                        viewBox="0 0 20 20"
+                        className="w-4 h-4 shrink-0 -rotate-90"
+                        role="img"
+                        aria-label={`${pct}% of arena bumpers painted with Bumper Ink`}
+                      >
+                        <circle
+                          cx="10"
+                          cy="10"
+                          r={ringRadius}
+                          fill="none"
+                          stroke="#1e293b"
+                          strokeWidth="2.4"
+                        />
+                        <circle
+                          cx="10"
+                          cy="10"
+                          r={ringRadius}
+                          fill="none"
+                          stroke={pct > 0 ? '#2dd4bf' : '#475569'}
+                          strokeWidth="2.4"
+                          strokeLinecap="round"
+                          strokeDasharray={ringCircumference}
+                          strokeDashoffset={dashOffset}
+                          className="transition-all duration-300"
+                        />
+                        <circle
+                          cx="10"
+                          cy="10"
+                          r="2.1"
+                          fill={pct > 0 ? '#2dd4bf' : '#334155'}
+                        />
+                      </svg>
+                      <span
+                        className={`font-mono text-[10px] font-bold tabular-nums leading-none ${
+                          pct > 0 ? 'text-teal-300' : 'text-slate-400'
+                        }`}
+                      >
+                        {pct}%
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Clean D3 Sparkline for Last 10 Shots Damage */}
@@ -1084,11 +1241,28 @@ export function App() {
                   className="mb-4 rounded-xl bg-slate-900/90 border border-slate-700/80 p-3"
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                      <Skull className="w-3.5 h-3.5 text-rose-400" />
-                      Kill Gallery
-                    </span>
-                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                        <Skull className="w-3.5 h-3.5 text-rose-400" />
+                        Kill Gallery
+                      </span>
+                      {hud.fastReloadEarned && (
+                        <span
+                          data-testid="kill-gallery-fast-reload-badge"
+                          title={`Fast Reload: used an ammo crate within 5s of firing your final magazine shot${hud.fastReloadDeltaSec !== null ? ` (${hud.fastReloadDeltaSec.toFixed(1)}s)` : ''}`}
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 font-mono text-[10px] font-extrabold tracking-tight"
+                        >
+                          <Zap className="w-3 h-3 text-cyan-300 shrink-0" />
+                          Fast Reload
+                          {hud.fastReloadDeltaSec !== null && (
+                            <span className="text-cyan-300/90 tabular-nums">
+                              {hud.fastReloadDeltaSec.toFixed(1)}s
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono text-[10px] text-slate-400 tabular-nums shrink-0">
                       {hud.killGallery.reduce((acc, e) => acc + e.defeatedCount, 0)} defeated ·{' '}
                       {hud.killGallery.reduce((acc, e) => acc + e.totalDamageDealt, 0)} DMG
                     </span>
@@ -1181,32 +1355,70 @@ export function App() {
                           : slugsPerKill <= 2
                             ? 'text-amber-300'
                             : 'text-rose-300';
+                    const accuracyPct =
+                      hud.shotsFired > 0
+                        ? Math.min(100, Math.round((hud.roomEnemyHitShots / hud.shotsFired) * 100))
+                        : null;
+                    const accuracyBadgeTone =
+                      accuracyPct === null
+                        ? 'bg-slate-800 border-slate-700 text-slate-400'
+                        : accuracyPct >= 75
+                          ? 'bg-emerald-500/20 border-emerald-400/55 text-emerald-200'
+                          : accuracyPct >= 45
+                            ? 'bg-amber-500/20 border-amber-400/55 text-amber-200'
+                            : 'bg-rose-500/20 border-rose-400/55 text-rose-200';
                     return (
-                      <div
-                        data-testid="kill-gallery-slug-efficiency"
-                        title="Total slugs consumed versus total enemies defeated in this room"
-                        className="mt-2 pt-2 border-t border-slate-800/90 flex items-center justify-between gap-2 text-[11px]"
-                      >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="font-bold uppercase tracking-wider text-[10px] text-slate-300">
-                            Slug Efficiency
-                          </span>
-                          <span className="font-mono text-[10px] text-slate-400 tabular-nums">
-                            ({hud.shotsFired} {hud.shotsFired === 1 ? 'slug' : 'slugs'} :{' '}
-                            {totalDefeated} {totalDefeated === 1 ? 'kill' : 'kills'})
+                      <div className="mt-2 pt-2 border-t border-slate-800/90 space-y-1.5">
+                        <div
+                          data-testid="kill-gallery-slug-efficiency"
+                          title="Total slugs consumed versus total enemies defeated in this room"
+                          className="flex items-center justify-between gap-2 text-[11px]"
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-bold uppercase tracking-wider text-[10px] text-slate-300">
+                              Slug Efficiency
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                              ({hud.shotsFired} {hud.shotsFired === 1 ? 'slug' : 'slugs'} :{' '}
+                              {totalDefeated} {totalDefeated === 1 ? 'kill' : 'kills'})
+                            </span>
+                          </div>
+                          <span
+                            className={`font-mono text-[11px] font-bold tabular-nums shrink-0 ${ratioTone}`}
+                          >
+                            {slugsPerKill !== null
+                              ? `${slugsPerKill.toFixed(2)} slugs/kill`
+                              : '—'}
                           </span>
                         </div>
-                        <span
-                          className={`font-mono text-[11px] font-bold tabular-nums shrink-0 ${ratioTone}`}
+                        <div
+                          data-testid="kill-gallery-accuracy-row"
+                          title="Percentage of shots fired in this room that landed a hit on an enemy"
+                          className="flex items-center justify-between gap-2 text-[11px]"
                         >
-                          {slugsPerKill !== null
-                            ? `${slugsPerKill.toFixed(2)} slugs/kill`
-                            : '—'}
-                        </span>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-bold uppercase tracking-wider text-[10px] text-slate-300">
+                              Per-Room Accuracy
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                              ({hud.roomEnemyHitShots}/{hud.shotsFired}{' '}
+                              {hud.roomEnemyHitShots === 1 ? 'hit' : 'hits'})
+                            </span>
+                          </div>
+                          <span
+                            data-testid="kill-gallery-accuracy-badge"
+                            className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-extrabold tabular-nums shrink-0 ${accuracyBadgeTone}`}
+                          >
+                            {accuracyPct !== null ? `${accuracyPct}%` : '—'}
+                          </span>
+                        </div>
                       </div>
                     );
                   })()}
                 </div>
+
+                {/* Ricochet Efficiency Trend Chart (Banks vs. Damage across last 5 rooms) */}
+                <RicochetEfficiencyChart history={hud.roomEfficiencyHistory} />
 
                 <div className="flex items-center gap-2.5">
                   <button
@@ -1251,11 +1463,28 @@ export function App() {
                   className="mb-4 rounded-xl bg-slate-900/90 border border-slate-700/80 p-3"
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                      <Skull className="w-3.5 h-3.5 text-rose-400" />
-                      Kill Gallery
-                    </span>
-                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                        <Skull className="w-3.5 h-3.5 text-rose-400" />
+                        Kill Gallery
+                      </span>
+                      {hud.fastReloadEarned && (
+                        <span
+                          data-testid="kill-gallery-fast-reload-badge"
+                          title={`Fast Reload: used an ammo crate within 5s of firing your final magazine shot${hud.fastReloadDeltaSec !== null ? ` (${hud.fastReloadDeltaSec.toFixed(1)}s)` : ''}`}
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/60 text-cyan-200 font-mono text-[10px] font-extrabold tracking-tight"
+                        >
+                          <Zap className="w-3 h-3 text-cyan-300 shrink-0" />
+                          Fast Reload
+                          {hud.fastReloadDeltaSec !== null && (
+                            <span className="text-cyan-300/90 tabular-nums">
+                              {hud.fastReloadDeltaSec.toFixed(1)}s
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono text-[10px] text-slate-400 tabular-nums shrink-0">
                       {hud.killGallery.reduce((acc, e) => acc + e.defeatedCount, 0)} defeated ·{' '}
                       {hud.killGallery.reduce((acc, e) => acc + e.totalDamageDealt, 0)} DMG
                     </span>
@@ -1348,32 +1577,70 @@ export function App() {
                           : slugsPerKill <= 2
                             ? 'text-amber-300'
                             : 'text-rose-300';
+                    const accuracyPct =
+                      hud.shotsFired > 0
+                        ? Math.min(100, Math.round((hud.roomEnemyHitShots / hud.shotsFired) * 100))
+                        : null;
+                    const accuracyBadgeTone =
+                      accuracyPct === null
+                        ? 'bg-slate-800 border-slate-700 text-slate-400'
+                        : accuracyPct >= 75
+                          ? 'bg-emerald-500/20 border-emerald-400/55 text-emerald-200'
+                          : accuracyPct >= 45
+                            ? 'bg-amber-500/20 border-amber-400/55 text-amber-200'
+                            : 'bg-rose-500/20 border-rose-400/55 text-rose-200';
                     return (
-                      <div
-                        data-testid="kill-gallery-slug-efficiency"
-                        title="Total slugs consumed versus total enemies defeated in this room"
-                        className="mt-2 pt-2 border-t border-slate-800/90 flex items-center justify-between gap-2 text-[11px]"
-                      >
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="font-bold uppercase tracking-wider text-[10px] text-slate-300">
-                            Slug Efficiency
-                          </span>
-                          <span className="font-mono text-[10px] text-slate-400 tabular-nums">
-                            ({hud.shotsFired} {hud.shotsFired === 1 ? 'slug' : 'slugs'} :{' '}
-                            {totalDefeated} {totalDefeated === 1 ? 'kill' : 'kills'})
+                      <div className="mt-2 pt-2 border-t border-slate-800/90 space-y-1.5">
+                        <div
+                          data-testid="kill-gallery-slug-efficiency"
+                          title="Total slugs consumed versus total enemies defeated in this room"
+                          className="flex items-center justify-between gap-2 text-[11px]"
+                        >
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-bold uppercase tracking-wider text-[10px] text-slate-300">
+                              Slug Efficiency
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                              ({hud.shotsFired} {hud.shotsFired === 1 ? 'slug' : 'slugs'} :{' '}
+                              {totalDefeated} {totalDefeated === 1 ? 'kill' : 'kills'})
+                            </span>
+                          </div>
+                          <span
+                            className={`font-mono text-[11px] font-bold tabular-nums shrink-0 ${ratioTone}`}
+                          >
+                            {slugsPerKill !== null
+                              ? `${slugsPerKill.toFixed(2)} slugs/kill`
+                              : '—'}
                           </span>
                         </div>
-                        <span
-                          className={`font-mono text-[11px] font-bold tabular-nums shrink-0 ${ratioTone}`}
+                        <div
+                          data-testid="kill-gallery-accuracy-row"
+                          title="Percentage of shots fired in this room that landed a hit on an enemy"
+                          className="flex items-center justify-between gap-2 text-[11px]"
                         >
-                          {slugsPerKill !== null
-                            ? `${slugsPerKill.toFixed(2)} slugs/kill`
-                            : '—'}
-                        </span>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-bold uppercase tracking-wider text-[10px] text-slate-300">
+                              Per-Room Accuracy
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                              ({hud.roomEnemyHitShots}/{hud.shotsFired}{' '}
+                              {hud.roomEnemyHitShots === 1 ? 'hit' : 'hits'})
+                            </span>
+                          </div>
+                          <span
+                            data-testid="kill-gallery-accuracy-badge"
+                            className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-extrabold tabular-nums shrink-0 ${accuracyBadgeTone}`}
+                          >
+                            {accuracyPct !== null ? `${accuracyPct}%` : '—'}
+                          </span>
+                        </div>
                       </div>
                     );
                   })()}
                 </div>
+
+                {/* Ricochet Efficiency Trend Chart (Banks vs. Damage across last 5 rooms) */}
+                <RicochetEfficiencyChart history={hud.roomEfficiencyHistory} />
 
                 <button
                   onClick={handleRetry}
@@ -1472,6 +1739,7 @@ export function App() {
           recordedTrajectoryPathCount={hud.recordedTrajectoryPathCount}
           recordedPingAnalyticsCount={hud.pingAnalyticsHistory.length}
           ammoExhaustionHotspotCount={hud.ammoExhaustionHotspotCount}
+          damageHeatmapSampleCount={hud.damageHeatmapSampleCount}
           ricochetHistoryCount={hud.ricochetHistoryCount}
           onClose={() => setSwitchboardOpen(false)}
           onUpdateConfig={handleUpdateExpansionConfig}

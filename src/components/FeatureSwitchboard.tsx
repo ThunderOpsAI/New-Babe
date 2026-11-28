@@ -51,6 +51,7 @@ interface FeatureSwitchboardProps {
   readonly recordedTrajectoryPathCount: number;
   readonly recordedPingAnalyticsCount: number;
   readonly ammoExhaustionHotspotCount: number;
+  readonly damageHeatmapSampleCount: number;
   readonly ricochetHistoryCount: number;
   readonly onClose: () => void;
   readonly onUpdateConfig: (patch: Partial<ExpansionConfig>) => void;
@@ -177,6 +178,7 @@ export const FeatureSwitchboard: React.FC<FeatureSwitchboardProps> = ({
   recordedTrajectoryPathCount,
   recordedPingAnalyticsCount,
   ammoExhaustionHotspotCount,
+  damageHeatmapSampleCount,
   ricochetHistoryCount,
   onClose,
   onUpdateConfig,
@@ -518,6 +520,89 @@ export const FeatureSwitchboard: React.FC<FeatureSwitchboardProps> = ({
               }`}
             >
               {config.ricochetHistory ? 'ON' : 'OFF'}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 px-4 py-2 border-t border-slate-800/80">
+          <div className="flex items-center gap-2 min-w-0">
+            <Crosshair className="w-4 h-4 text-cyan-300 shrink-0" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
+                <span className="truncate">Toggle Full Ricochet Path Preview</span>
+              </div>
+              <div className="text-[10px] text-slate-400 truncate">
+                Full wall-reflection aim trajectory + bounce rings
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={config.fullRicochetPathPreview}
+            data-testid="full-ricochet-preview-toggle"
+            onClick={() =>
+              onUpdateConfig({
+                fullRicochetPathPreview: !config.fullRicochetPathPreview,
+              })
+            }
+            className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+              config.fullRicochetPathPreview
+                ? 'bg-cyan-500/25 border-cyan-400 text-cyan-100 shadow-[0_0_10px_rgba(34,211,238,0.25)]'
+                : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
+            }`}
+          >
+            <span
+              className={`font-mono text-[10px] px-1 py-0.5 rounded ${
+                config.fullRicochetPathPreview
+                  ? 'bg-cyan-400/25 text-cyan-200'
+                  : 'bg-slate-800 text-slate-400'
+              }`}
+            >
+              {config.fullRicochetPathPreview ? 'ON' : 'OFF'}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 px-4 py-2 border-t border-slate-800/80">
+          <div className="flex items-center gap-2 min-w-0">
+            <Flame className="w-4 h-4 text-amber-300 shrink-0" />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
+                <span className="truncate">Toggle Damage Dealt Heatmap</span>
+              </div>
+              <div className="text-[10px] text-slate-400 truncate tabular-nums">
+                {damageHeatmapSampleCount} {damageHeatmapSampleCount === 1 ? 'hit' : 'hits'} ·
+                sector damage saturation map
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={config.damageDealtHeatmap}
+            data-testid="damage-heatmap-toggle"
+            onClick={() =>
+              onUpdateConfig({
+                damageDealtHeatmap: !config.damageDealtHeatmap,
+              })
+            }
+            className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+              config.damageDealtHeatmap
+                ? 'bg-amber-500/25 border-amber-400 text-amber-100 shadow-[0_0_10px_rgba(251,191,36,0.25)]'
+                : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
+            }`}
+          >
+            <span
+              className={`font-mono text-[10px] px-1 py-0.5 rounded ${
+                config.damageDealtHeatmap
+                  ? 'bg-amber-400/25 text-amber-200'
+                  : 'bg-slate-800 text-slate-400'
+              }`}
+            >
+              {config.damageDealtHeatmap ? 'ON' : 'OFF'}
             </span>
           </button>
         </div>

@@ -174,8 +174,8 @@ function buildRooms(): readonly RoomDefinition[] {
       playerSpawn: vec2(0, -3.8),
       goalPosition: vec2(0, 8.6),
       goalRadius: 1.15,
-      ammoBudget: 10,
-      bumperInkCount: 3,
+      ammoBudget: 12,
+      bumperInkCount: 4,
       scavengeCap: 3,
       walls: [...outerPerimeterWalls(10, 11), ...inner.walls],
       gates: inner.gates,
@@ -192,10 +192,9 @@ function buildRooms(): readonly RoomDefinition[] {
         bumper(7.8, 6.2),
       ],
       enemies: [
-        enemy(EnemyArchetype.Grunt, -2.5, 2.2, 3, 'inner'),
-        enemy(EnemyArchetype.Grunt, 2.5, 2.2, 3, 'inner'),
-        enemy(EnemyArchetype.Grunt, -7.8, 4.2, 3, 'outer'),
-        enemy(EnemyArchetype.Grunt, 7.8, 4.2, 3, 'outer'),
+        enemy(EnemyArchetype.Grunt, -2.6, 2.8, 2, 'inner'),
+        enemy(EnemyArchetype.Grunt, 2.6, 2.8, 2, 'inner'),
+        enemy(EnemyArchetype.Grunt, 7.8, 4.8, 2, 'outer'),
       ],
       boostStrips: [{ position: vec2(-7.8, -0.5), direction: Vec2Up, length: 2.4, bonusBanks: 1 }],
       pocketPortals: [],
@@ -215,7 +214,7 @@ function buildRooms(): readonly RoomDefinition[] {
       playerSpawn: vec2(0, -4.0),
       goalPosition: vec2(7.8, 8.2),
       goalRadius: 1.15,
-      ammoBudget: 11,
+      ammoBudget: 12,
       bumperInkCount: 4,
       scavengeCap: 3,
       walls: [
@@ -237,11 +236,10 @@ function buildRooms(): readonly RoomDefinition[] {
         bumper(3.5, 8.2),
       ],
       enemies: [
-        enemy(EnemyArchetype.Grunt, -1.8, 2.8, 3, 'inner'),
-        enemy(EnemyArchetype.Grunt, 1.8, 2.8, 3, 'inner'),
-        enemy(EnemyArchetype.Grunt, 0, 2.0, 3, 'inner'),
-        enemy(EnemyArchetype.Grunt, -7.8, 7.2, 3, 'outer'),
-        enemy(EnemyArchetype.FrontShieldKnight, 3.2, 8.4, 6, 'outer', 0.48, Vec2Left),
+        enemy(EnemyArchetype.Grunt, -2.0, 2.9, 2, 'inner'),
+        enemy(EnemyArchetype.Grunt, 2.0, 2.9, 2, 'inner'),
+        enemy(EnemyArchetype.Grunt, -7.8, 7.2, 2, 'outer'),
+        enemy(EnemyArchetype.FrontShieldKnight, 3.2, 8.4, 4, 'outer', 0.48, Vec2Left),
       ],
       boostStrips: [{ position: vec2(-3.5, 8.4), direction: Vec2Right, length: 2.5, bonusBanks: 1 }],
       pocketPortals: [],
@@ -287,12 +285,11 @@ function buildRooms(): readonly RoomDefinition[] {
         bumper(7.8, -5.5),
       ],
       enemies: [
-        enemy(EnemyArchetype.FrontShieldKnight, 0, 1.8, 6, 'inner'),
-        enemy(EnemyArchetype.Grunt, -2.6, 3.0, 3, 'inner'),
-        enemy(EnemyArchetype.Grunt, 2.6, 3.0, 3, 'inner'),
-        enemy(EnemyArchetype.FrontShieldKnight, -7.8, -1.5, 6, 'outer'),
+        enemy(EnemyArchetype.FrontShieldKnight, 0, 2.1, 5, 'inner'),
+        enemy(EnemyArchetype.Grunt, -2.6, 3.1, 3, 'inner'),
+        enemy(EnemyArchetype.Grunt, 2.6, 3.1, 3, 'inner'),
+        enemy(EnemyArchetype.FrontShieldKnight, -7.8, -1.5, 5, 'outer'),
         enemy(EnemyArchetype.Grunt, 7.8, -1.5, 3, 'outer'),
-        enemy(EnemyArchetype.Grunt, 0, -8.4, 3, 'outer'),
       ],
       boostStrips: [],
       pocketPortals: [],
@@ -866,11 +863,11 @@ export function getAllRooms(): readonly RoomDefinition[] {
 }
 
 const ROOM_PAR_TIMES_SEC: readonly number[] = [
-  25, // Room 1
-  30, // Room 2
-  35, // Room 3
-  35, // Room 4
-  40, // Room 5
+  30, // Room 1
+  35, // Room 2
+  38, // Room 3
+  40, // Room 4
+  42, // Room 5
   45, // Room 6
   45, // Room 7
   50, // Room 8
@@ -880,6 +877,48 @@ const ROOM_PAR_TIMES_SEC: readonly number[] = [
   65, // Room 12
   75, // Room 13 (Crown Vault Boss)
 ];
+
+const ROOM_ENEMY_BASE_SPEEDS: readonly number[] = [
+  0.58, // Room 1 — gentle opening pace
+  0.68, // Room 2 — approachable follow-up
+  0.80, // Room 3 — steady ramp
+  0.90, // Room 4 — Chapter 1 finale
+  0.98, // Room 5 — Chapter 2 entry
+  1.05, // Room 6
+  1.12, // Room 7
+  1.18, // Room 8
+  1.24, // Room 9 — Chapter 3 entry
+  1.30, // Room 10
+  1.36, // Room 11
+  1.42, // Room 12
+  1.48, // Room 13 — Crown Vault Boss
+];
+
+export interface RoomReinforcementPolicy {
+  readonly maxBonusEnemies: number;
+  readonly intervalScale: number;
+}
+
+export function getRoomEnemySpeed(roomNumber: number): number {
+  const idx = Math.max(0, Math.min(ROOM_ENEMY_BASE_SPEEDS.length - 1, roomNumber - 1));
+  return ROOM_ENEMY_BASE_SPEEDS[idx];
+}
+
+export function getRoomReinforcementPolicy(roomNumber: number): RoomReinforcementPolicy {
+  if (roomNumber <= 2) {
+    return { maxBonusEnemies: 0, intervalScale: 2.0 };
+  }
+  if (roomNumber <= 4) {
+    return { maxBonusEnemies: 1, intervalScale: 1.5 };
+  }
+  if (roomNumber <= 7) {
+    return { maxBonusEnemies: 2, intervalScale: 1.25 };
+  }
+  if (roomNumber <= 10) {
+    return { maxBonusEnemies: 3, intervalScale: 1.05 };
+  }
+  return { maxBonusEnemies: 4, intervalScale: 0.9 };
+}
 
 export function getRoomParTimeSec(roomNumber: number): number {
   const idx = Math.max(0, Math.min(ROOM_PAR_TIMES_SEC.length - 1, roomNumber - 1));

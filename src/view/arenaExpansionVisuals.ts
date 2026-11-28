@@ -26,6 +26,12 @@ export interface RicochetHistoryShot {
   readonly succeeded: boolean;
 }
 
+export interface DamageHeatmapSample {
+  readonly x: number;
+  readonly y: number;
+  readonly damage: number;
+}
+
 function disposeGroupChildren(group: THREE.Group): void {
   while (group.children.length > 0) {
     const child = group.children[0];
@@ -64,9 +70,12 @@ export class ArenaExpansionVisuals {
   private readonly batch2FixturesGroup = new THREE.Group();
   private readonly persistentTrajectoriesGroup = new THREE.Group();
   private readonly ammoHeatmapGroup = new THREE.Group();
+  private readonly damageHeatmapGroup = new THREE.Group();
   private readonly ricochetHistoryGroup = new THREE.Group();
   private ammoHeatmapTexture: THREE.CanvasTexture | null = null;
   private ammoHeatmapMaterial: THREE.MeshBasicMaterial | null = null;
+  private damageHeatmapTexture: THREE.CanvasTexture | null = null;
+  private damageHeatmapMaterial: THREE.MeshBasicMaterial | null = null;
 
   private readonly focalRing: THREE.Mesh;
   private readonly rhythmRing: THREE.Mesh;
@@ -390,6 +399,7 @@ export class ArenaExpansionVisuals {
       this.snapshotGroup,
       this.persistentTrajectoriesGroup,
       this.ammoHeatmapGroup,
+      this.damageHeatmapGroup,
       this.ricochetHistoryGroup,
       this.focalRing,
       this.rhythmRing,
@@ -1251,6 +1261,157 @@ export class ArenaExpansionVisuals {
     }
   }
 
+  /**
+   * Overlays a sector-based + radial intensity map on the arena floor showing which sectors
+   * have absorbed the highest cumulative ricochet damage from the player's shots.
+   */
+  setDamageDealtHeatmap(
+    samples: readonly DamageHeatmapSample[],
+    tableHalfW: number,
+    tableHalfH: number,
+    enabled: boolean,
+  ): void {
+    disposeGroupChildren(this.damageHeatmapGroup);
+    if (this.damageHeatmapTexture) {
+      this.damageHeatmapTexture.dispose();
+      this.damageHeatmapTexture = null;
+    }
+    if (this.damageHeatmapMaterial) {
+      this.damageHeatmapMaterial.dispose();
+      this.damageHeatmapMaterial = null;
+    }
+    if (!enabled || samples.length === 0) return;
+
+    const texW = 128;
+    const texH = 128;
+    const sectorCols = 6;
+    const sectorRows = 4;
+    const sectorTotals = new Float32Array(sectorCols * sectorRows);
+    let maxSectorTotal = 0;
+
+    for (let s = 0; s < samples.length; s++) {
+      const sample = samples[s];
+      const u = Math.min(0.999, Math.max(0, (sample.x + tableHalfW) / (tableHalfW * 2)));
+      const v = Math.min(0.999, Math.max(0, (sample.y + tableHalfH) / (tableHalfH * 2)));
+      const col = Math.floor(u * sectorCols);
+      const row = Math.floor((1 - v) * sectorRows);
+      const sIdx = row * sectorCols + col;
+      sectorTotals[sIdx] += Math.max(0, sample.damage);
+      if (sectorTotals[sIdx] > maxSectorTotal) maxSectorTotal = sectorTotals[sIdx];
+    }
+
+    const density = new Float32Array(texW * texH);
+    const radiusSim = Math.max(2.0, Math.min(tableHalfW, tableHalfH) * 0.25);
+    const invTwoSigmaSq = 1 / (2 * (radiusSim * 0.44) * (radiusSim * 0.44));
+
+    let maxPointDensity = 0;
+    for (let py = 0; py < texH; py++) {
+      const simY = (1 - (py + 0.5) / texH) * (tableHalfH * 2) - tableHalfH;
+      for (let px = 0; px < texW; px++) {
+        const simX = ((px + 0.5) / texW) * (tableHalfW * 2) - tableHalfW;
+        let acc = 0;
+        for (let s = 0; s < samples.length; s++) {
+          const sample = samples[s];
+          const dx = simX - sample.x;
+          const dy = simY - sample.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq > radiusSim * radiusSim * 2.2) continue;
+          acc += sample.damage * Math.exp(-distSq * invTwoSigmaSq);
+        }
+        const idx = py * texW + px;
+        density[idx] = acc;
+        if (acc > maxPointDensity) maxPointDensity = acc;
+      }
+    }
+
+    if (maxSectorTotal <= 0 && maxPointDensity <= 0.01) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = texW;
+    canvas.height = texH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const imgData = ctx.createImageData(texW, texH);
+    const data = imgData.data;
+    const sectorNorm = Math.max(6, maxSectorTotal);
+    const pointNorm = Math.max(6, maxPointDensity);
+
+    for (let py = 0; py < texH; py++) {
+      const row = Math.min(sectorRows - 1, Math.floor((py / texH) * sectorRows));
+      for (let px = 0; px < texW; px++) {
+        const col = Math.min(sectorCols - 1, Math.floor((px / texW) * sectorCols));
+        const sectorT = Math.min(1, sectorTotals[row * sectorCols + col] / sectorNorm);
+        const pointT = Math.min(1, density[py * texW + px] / pointNorm);
+        const t = Math.min(1, sectorT * 0.42 + pointT * 0.72);
+        if (t < 0.04) continue;
+
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        if (t < 0.5) {
+          // Teal-emerald → bright gold
+          const k = t / 0.5;
+          r = Math.round(45 + (250 - 45) * k);
+          g = Math.round(212 + (204 - 212) * k);
+          b = Math.round(191 + (21 - 191) * k);
+        } else {
+          // Bright gold → high-saturation magenta-crimson
+          const k = (t - 0.5) / 0.5;
+          r = Math.round(250 + (244 - 250) * k);
+          g = Math.round(204 + (63 - 204) * k);
+          b = Math.round(21 + (94 - 21) * k);
+        }
+
+        const alpha = Math.round(Math.min(142, Math.pow(t, 0.82) * 142));
+        const p = (py * texW + px) * 4;
+        data[p] = r;
+        data[p + 1] = g;
+        data[p + 2] = b;
+        data[p + 3] = alpha;
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+
+    // Subtle tactical sector borders for instant offensive saturation analysis
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.22)';
+    ctx.lineWidth = 1;
+    for (let c = 1; c < sectorCols; c++) {
+      const gx = Math.round((c / sectorCols) * texW) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, texH);
+      ctx.stroke();
+    }
+    for (let r = 1; r < sectorRows; r++) {
+      const gy = Math.round((r / sectorRows) * texH) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(texW, gy);
+      ctx.stroke();
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.needsUpdate = true;
+    this.damageHeatmapTexture = texture;
+
+    const mat = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.damageHeatmapMaterial = mat;
+
+    const planeGeo = new THREE.PlaneGeometry(tableHalfW * 2, tableHalfH * 2);
+    planeGeo.rotateX(-Math.PI / 2);
+    const plane = new THREE.Mesh(planeGeo, mat);
+    plane.position.set(0, 0.052, 0);
+    this.damageHeatmapGroup.add(plane);
+  }
+
   dispose(): void {
     disposeGroupChildren(this.lastTraceGroup);
     disposeGroupChildren(this.bookmarkGroup);
@@ -1265,6 +1426,7 @@ export class ArenaExpansionVisuals {
     disposeGroupChildren(this.batch2FixturesGroup);
     disposeGroupChildren(this.persistentTrajectoriesGroup);
     disposeGroupChildren(this.ammoHeatmapGroup);
+    disposeGroupChildren(this.damageHeatmapGroup);
     disposeGroupChildren(this.ricochetHistoryGroup);
     if (this.ammoHeatmapTexture) {
       this.ammoHeatmapTexture.dispose();
@@ -1273,6 +1435,14 @@ export class ArenaExpansionVisuals {
     if (this.ammoHeatmapMaterial) {
       this.ammoHeatmapMaterial.dispose();
       this.ammoHeatmapMaterial = null;
+    }
+    if (this.damageHeatmapTexture) {
+      this.damageHeatmapTexture.dispose();
+      this.damageHeatmapTexture = null;
+    }
+    if (this.damageHeatmapMaterial) {
+      this.damageHeatmapMaterial.dispose();
+      this.damageHeatmapMaterial = null;
     }
     for (const node of this.ledNodes) {
       (node.material as THREE.Material).dispose();

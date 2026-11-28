@@ -57,7 +57,12 @@ import {
   shouldTriggerProximityCue,
 } from '../core/proximityAndSnapshot';
 import { RicochetEventBus } from '../core/ricochetEventBus';
-import { getRoom, getRoomParTimeSec } from '../core/roomCatalog';
+import {
+  getRoom,
+  getRoomEnemySpeed,
+  getRoomParTimeSec,
+  getRoomReinforcementPolicy,
+} from '../core/roomCatalog';
 import { SavedRoomBookmark } from '../core/roomBookmark';
 import {
   RecordedShotRecipe,
@@ -77,6 +82,7 @@ import {
 import {
   AmmoExhaustionSample,
   ArenaExpansionVisuals,
+  DamageHeatmapSample,
   RicochetHistoryShot,
 } from './arenaExpansionVisuals';
 import {
@@ -172,6 +178,15 @@ export interface KillGalleryEntry {
   readonly criticalEfficiencyPct: number;
 }
 
+export interface RoomEfficiencyRecord {
+  readonly id: number;
+  readonly roomNumber: number;
+  readonly roomName: string;
+  readonly totalBanks: number;
+  readonly totalDamage: number;
+  readonly cleared: boolean;
+}
+
 export interface PingAnalyticsSample {
   readonly id: number;
   readonly roomNumber: number;
@@ -258,9 +273,19 @@ export interface HudSnapshot {
   killGallery: KillGalleryEntry[];
   recordedTrajectoryPathCount: number;
   ammoExhaustionHotspotCount: number;
+  damageHeatmapSampleCount: number;
   ricochetHistoryCount: number;
   pingAnalyticsHistory: PingAnalyticsSample[];
   pingModeActive: boolean;
+  creativeShotStreak: number;
+  styleMultiplier: number;
+  bumperInkPaintedCount: number;
+  totalArenaBumperCount: number;
+  bumperInkCoveragePct: number;
+  fastReloadEarned: boolean;
+  fastReloadDeltaSec: number | null;
+  roomEnemyHitShots: number;
+  roomEfficiencyHistory: RoomEfficiencyRecord[];
 }
 
 interface ActiveTacticalPing {
@@ -457,10 +482,19 @@ export class ArenaSceneController {
   private ricochetHistory: RicochetHistoryShot[] = [];
   private nextRicochetHistoryId = 0;
   private roomAmmoExhaustionMap = new Map<number, AmmoExhaustionSample[]>();
+  private roomDamageHeatmapMap = new Map<number, DamageHeatmapSample[]>();
   private roomArchetypeDamage = new Map<EnemyArchetype, number>();
   private roomArchetypeKills = new Map<EnemyArchetype, number>();
   private roomArchetypeDefeatedMaxHp = new Map<EnemyArchetype, number>();
   private countedDefeatedEnemyIds = new Set<number>();
+  private roomEnemyHitShots = 0;
+  private roomTotalDamageDealt = 0;
+  private roomEfficiencyHistory: RoomEfficiencyRecord[] = [];
+  private nextRoomEfficiencyId = 0;
+  private creativeShotStreak = 0;
+  private lastMagExhaustedAtSec: number | null = null;
+  private fastReloadEarnedInRoom = false;
+  private fastReloadDeltaSec: number | null = null;
   private pingAnalyticsHistory: PingAnalyticsSample[] = [];
   private activePingAnalyticsId: number | null = null;
   private nextPingAnalyticsId = 0;
@@ -942,6 +976,14 @@ export class ArenaSceneController {
         this.expansionConfig.ammoConsumptionHeatmap,
       );
     }
+    if (patch.damageDealtHeatmap !== undefined) {
+      this.expansionVisuals.setDamageDealtHeatmap(
+        this.roomDamageHeatmapMap.get(this.session.roomNumber) ?? [],
+        this.session.roomDef.tableHalfW,
+        this.session.roomDef.tableHalfH,
+        this.expansionConfig.damageDealtHeatmap,
+      );
+    }
     if (patch.ricochetHistory !== undefined) {
       this.expansionVisuals.setRicochetHistory(
         this.ricochetHistory,
@@ -965,6 +1007,8 @@ export class ArenaSceneController {
     }
     if (this.isDragging) {
       this.recomputeCurrentAimPreview();
+    } else if (patch.fullRicochetPathPreview !== undefined && this.lastHoverClientPos) {
+      this.updateWallHoverPreview(this.lastHoverClientPos.x, this.lastHoverClientPos.y);
     }
     this.emitHud(true);
   }
@@ -1184,6 +1228,11 @@ export class ArenaSceneController {
     this.roomArchetypeKills.clear();
     this.roomArchetypeDefeatedMaxHp.clear();
     this.countedDefeatedEnemyIds.clear();
+    this.roomEnemyHitShots = 0;
+    this.roomTotalDamageDealt = 0;
+    this.lastMagExhaustedAtSec = null;
+    this.fastReloadEarnedInRoom = false;
+    this.fastReloadDeltaSec = null;
     this.activePingAnalyticsId = null;
     this.pingModeActive = false;
     this.expansionVisuals.setPersistentTrajectoryPaths(
@@ -1199,6 +1248,12 @@ export class ArenaSceneController {
       this.session.roomDef.tableHalfW,
       this.session.roomDef.tableHalfH,
       this.expansionConfig.ammoConsumptionHeatmap,
+    );
+    this.expansionVisuals.setDamageDealtHeatmap(
+      this.roomDamageHeatmapMap.get(this.session.roomNumber) ?? [],
+      this.session.roomDef.tableHalfW,
+      this.session.roomDef.tableHalfH,
+      this.expansionConfig.damageDealtHeatmap,
     );
     this.damageHistory = [];
     this.previewBankCount = null;
@@ -1363,6 +1418,11 @@ export class ArenaSceneController {
     this.roomArchetypeKills.clear();
     this.roomArchetypeDefeatedMaxHp.clear();
     this.countedDefeatedEnemyIds.clear();
+    this.roomEnemyHitShots = 0;
+    this.roomTotalDamageDealt = 0;
+    this.lastMagExhaustedAtSec = null;
+    this.fastReloadEarnedInRoom = false;
+    this.fastReloadDeltaSec = null;
     this.activePingAnalyticsId = null;
     this.pingModeActive = false;
     this.expansionVisuals.setPersistentTrajectoryPaths(
@@ -1378,6 +1438,12 @@ export class ArenaSceneController {
       this.session.roomDef.tableHalfW,
       this.session.roomDef.tableHalfH,
       this.expansionConfig.ammoConsumptionHeatmap,
+    );
+    this.expansionVisuals.setDamageDealtHeatmap(
+      this.roomDamageHeatmapMap.get(this.session.roomNumber) ?? [],
+      this.session.roomDef.tableHalfW,
+      this.session.roomDef.tableHalfH,
+      this.expansionConfig.damageDealtHeatmap,
     );
     this.damageHistory = [];
     this.previewBankCount = null;
@@ -2257,15 +2323,22 @@ export class ArenaSceneController {
     }
 
     const aimDir = this.getEffectiveAimDir(rawAimDir);
+    const fullPreview = this.expansionConfig.fullRicochetPathPreview;
     const preview = simulateShot(
       this.session.playerPosition,
       aimDir,
       this.session.geometry,
       this.session.enemies,
       {
-        maxBounces: 3,
+        maxBounces: fullPreview ? this.getFullTrajectoryMaxBounces() : 3,
+        maxSegmentLength: fullPreview
+          ? Math.round(22 * this.expansionConfig.powerTier)
+          : undefined,
         commitToArena: false,
         slugType: this.session.ammo.activeSlugType,
+        expansion: fullPreview ? this.expansionConfig : undefined,
+        evolutionState: fullPreview ? this.arenaEvolutionState : undefined,
+        lastAimDir: fullPreview ? this.lastAimDir : undefined,
       },
     );
 
@@ -2648,6 +2721,16 @@ export class ArenaSceneController {
     return Math.min(1, Math.max(0, pullRatio * (0.85 * tierFactor + 0.15) * speedMultiplier));
   }
 
+  private getFullTrajectoryMaxBounces(): number {
+    const payload = this.expansionConfig.activePayload;
+    if (this.expansionConfig.doubleOrNothing && this.economyState.doubleOrNothingPrimed) {
+      return 8;
+    }
+    if (payload === 'overcharge_ricochet') return 6;
+    if (payload === 'rubberized_heavy') return 5;
+    return this.session.ammo.activeSlugType === SlugType.BumperInk ? 6 : 5;
+  }
+
   private recomputeCurrentAimPreview(): void {
     if (!this.isDragging) return;
     _tmpDir.subVectors(this.dragStartWorld, this.dragCurrentWorld);
@@ -2660,8 +2743,17 @@ export class ArenaSceneController {
       this.aimAngleDeg = directionAngleDeg(aimDir);
 
       const ghostBonus = this.isShiftHeld() && this.expansionConfig.ghostRebound ? 1 : 0;
-      const previewBounces =
-        (this.expansionConfig.activePayload === 'overcharge_ricochet' ? 5 : 3) + ghostBonus;
+      const fullPreview = this.expansionConfig.fullRicochetPathPreview;
+      const previewBounces = fullPreview
+        ? this.getFullTrajectoryMaxBounces() + ghostBonus
+        : (this.expansionConfig.activePayload === 'overcharge_ricochet' ? 5 : 3) + ghostBonus;
+
+      const aimAngle = Math.atan2(aimDir.y, aimDir.x) * (180 / Math.PI);
+      const prevAimAngle = Math.atan2(this.lastAimDir.y, this.lastAimDir.x) * (180 / Math.PI);
+      const slipstream =
+        fullPreview && this.expansionConfig.draftingSlipstream
+          ? checkDraftingSlipstream(aimAngle, prevAimAngle)
+          : { active: false, speedMultiplier: 1 };
 
       const preview = simulateShot(
         this.session.playerPosition,
@@ -2670,8 +2762,14 @@ export class ArenaSceneController {
         this.session.enemies,
         {
           maxBounces: previewBounces,
+          maxSegmentLength: fullPreview
+            ? Math.round(22 * this.expansionConfig.powerTier * slipstream.speedMultiplier)
+            : undefined,
           commitToArena: false,
           slugType: this.session.ammo.activeSlugType,
+          expansion: fullPreview ? this.expansionConfig : undefined,
+          evolutionState: fullPreview ? this.arenaEvolutionState : undefined,
+          lastAimDir: fullPreview ? this.lastAimDir : undefined,
         },
       );
 
@@ -2683,7 +2781,25 @@ export class ArenaSceneController {
         this.session.ammo.activeSlugType === SlugType.BumperInk
           ? this.aimMatInk
           : this.aimMatLead;
-      this.setRibbonPoints(this.aimPreviewGroup, displayPoints, 0.14, 0.13, previewMat);
+      this.setRibbonPoints(
+        this.aimPreviewGroup,
+        displayPoints,
+        0.14,
+        fullPreview ? 0.145 : 0.13,
+        previewMat,
+      );
+
+      // Highlight every reflection vertex when Full Ricochet Path Preview is enabled
+      if (fullPreview && displayPoints.length > 2) {
+        for (let i = 1; i < displayPoints.length - 1; i++) {
+          const pt = displayPoints[i];
+          const ringGeo = new THREE.RingGeometry(0.11, 0.18, 16);
+          ringGeo.rotateX(-Math.PI / 2);
+          const ringMesh = new THREE.Mesh(ringGeo, previewMat);
+          ringMesh.position.set(pt.x, 0.15, -pt.y);
+          this.aimPreviewGroup.add(ringMesh);
+        }
+      }
 
       const pullLen = Math.min(2.6, Math.hypot(aimDir.x, aimDir.y));
       const invLen = pullLen / Math.max(0.001, Math.hypot(aimDir.x, aimDir.y));
@@ -3014,19 +3130,35 @@ export class ArenaSceneController {
     let totalDmg = 0;
     let hadBlocked = false;
     const hitEnemyIds = new Set<number>();
+    let damageHeatmapDirty = false;
     const recordEnemyCombat = (
       enemy:
-        | { id: number; archetype: EnemyArchetype; isAlive: boolean; maxHp: number }
+        | {
+            id: number;
+            archetype: EnemyArchetype;
+            isAlive: boolean;
+            maxHp: number;
+            position: Vec2;
+          }
         | undefined,
       dealt: number,
       forceKilled = false,
     ) => {
       if (!enemy) return;
       if (dealt > 0) {
+        this.roomTotalDamageDealt += dealt;
         this.roomArchetypeDamage.set(
           enemy.archetype,
           (this.roomArchetypeDamage.get(enemy.archetype) ?? 0) + dealt,
         );
+        const roomNum = this.session.roomNumber;
+        const existingDmgSamples = this.roomDamageHeatmapMap.get(roomNum) ?? [];
+        const updatedDmgSamples: DamageHeatmapSample[] = [
+          ...existingDmgSamples,
+          { x: enemy.position.x, y: enemy.position.y, damage: dealt },
+        ].slice(-120);
+        this.roomDamageHeatmapMap.set(roomNum, updatedDmgSamples);
+        damageHeatmapDirty = true;
       }
       if ((forceKilled || !enemy.isAlive) && !this.countedDefeatedEnemyIds.has(enemy.id)) {
         this.countedDefeatedEnemyIds.add(enemy.id);
@@ -3268,6 +3400,31 @@ export class ArenaSceneController {
       if (!enemy.isAlive) {
         recordEnemyCombat(enemy, 0, true);
       }
+    }
+    if (damageHeatmapDirty) {
+      this.expansionVisuals.setDamageDealtHeatmap(
+        this.roomDamageHeatmapMap.get(this.session.roomNumber) ?? [],
+        this.session.roomDef.tableHalfW,
+        this.session.roomDef.tableHalfH,
+        this.expansionConfig.damageDealtHeatmap,
+      );
+    }
+    if (this.session.ammo.remainingSlugs === 0) {
+      this.lastMagExhaustedAtSec = this.roomElapsedSec;
+    }
+    const shotHitEnemy = hitEnemyIds.size > 0 || totalDmg > 0;
+    if (shotHitEnemy) {
+      this.roomEnemyHitShots += 1;
+    }
+    if (shotHitEnemy && result.bankCount > 3) {
+      this.creativeShotStreak += 1;
+      if (this.creativeShotStreak >= 3) {
+        const styleMult = this.creativeShotStreak - 1;
+        this.comboState.totalStyleScore +=
+          Math.max(150, comboEval.bonusScore) * (styleMult - 1);
+      }
+    } else {
+      this.creativeShotStreak = 0;
     }
     this.resolveActivePingAnalytics(totalDmg);
     if (result.bankCount >= 2 || comboEval.effectiveMultiplier >= 2) {
@@ -3536,12 +3693,34 @@ export class ArenaSceneController {
       }
       if (this.session.state === SessionState.Cleared) {
         this.consecutiveClears += 1;
+        this.roomEfficiencyHistory = [
+          ...this.roomEfficiencyHistory,
+          {
+            id: ++this.nextRoomEfficiencyId,
+            roomNumber: this.session.roomNumber,
+            roomName: this.session.roomDef.name,
+            totalBanks: this.session.totalBanks,
+            totalDamage: this.roomTotalDamageDealt,
+            cleared: true,
+          },
+        ].slice(-5);
         this.sound.playRoomCleared();
         if (this.comboState.bestRecipe && this.expansionConfig.killCamReplay) {
           this.startKillCamReplay(this.comboState.bestRecipe);
         }
       } else if (this.session.state === SessionState.Failed) {
         this.consecutiveClears = 0;
+        this.roomEfficiencyHistory = [
+          ...this.roomEfficiencyHistory,
+          {
+            id: ++this.nextRoomEfficiencyId,
+            roomNumber: this.session.roomNumber,
+            roomName: this.session.roomDef.name,
+            totalBanks: this.session.totalBanks,
+            totalDamage: this.roomTotalDamageDealt,
+            cleared: false,
+          },
+        ].slice(-5);
         this.sound.playRoomFailed();
       }
       this.emitHud(true);
@@ -3732,9 +3911,33 @@ export class ArenaSceneController {
       recordedTrajectoryPathCount: this.recentShotPaths.length,
       ammoExhaustionHotspotCount:
         (this.roomAmmoExhaustionMap.get(this.session.roomNumber) ?? []).length,
+      damageHeatmapSampleCount:
+        (this.roomDamageHeatmapMap.get(this.session.roomNumber) ?? []).length,
       ricochetHistoryCount: this.ricochetHistory.length,
       pingAnalyticsHistory: this.pingAnalyticsHistory,
       pingModeActive: this.pingModeActive,
+      creativeShotStreak: this.creativeShotStreak,
+      styleMultiplier: this.creativeShotStreak >= 3 ? this.creativeShotStreak - 1 : 1,
+      ...(() => {
+        const totalArenaBumperCount = this.session.geometry.paintedBumpers.length;
+        const bumperInkPaintedCount = Math.max(
+          0,
+          totalArenaBumperCount - this.session.roomDef.bumpers.length,
+        );
+        const bumperInkCoveragePct =
+          totalArenaBumperCount > 0
+            ? Math.min(100, Math.round((bumperInkPaintedCount / totalArenaBumperCount) * 100))
+            : 0;
+        return {
+          bumperInkPaintedCount,
+          totalArenaBumperCount,
+          bumperInkCoveragePct,
+        };
+      })(),
+      fastReloadEarned: this.fastReloadEarnedInRoom,
+      fastReloadDeltaSec: this.fastReloadDeltaSec,
+      roomEnemyHitShots: this.roomEnemyHitShots,
+      roomEfficiencyHistory: this.roomEfficiencyHistory,
     });
   }
 
@@ -3913,6 +4116,17 @@ export class ArenaSceneController {
         }
       }
       if (moveRes.collectedAmmo > 0) {
+        if (this.lastMagExhaustedAtSec !== null) {
+          const reloadDelta = this.roomElapsedSec - this.lastMagExhaustedAtSec;
+          if (reloadDelta >= 0 && reloadDelta <= 5.0) {
+            this.fastReloadEarnedInRoom = true;
+            this.fastReloadDeltaSec =
+              this.fastReloadDeltaSec === null
+                ? reloadDelta
+                : Math.min(this.fastReloadDeltaSec, reloadDelta);
+          }
+          this.lastMagExhaustedAtSec = null;
+        }
         this.checkAmmoCrisisTransition();
         this.sound.playAmmoPickup();
         this.lastShotSummary = `Picked up +${moveRes.collectedAmmo} slug${moveRes.collectedAmmo > 1 ? 's' : ''}!`;
@@ -3935,24 +4149,32 @@ export class ArenaSceneController {
       }
     }
 
-    // 2. Step faster enemies (with Difficulty scaling, 2x Fast Forward, Time-Dilated slow-mo, or gentle aim slow-mo)
+    // 2. Step enemies with progressive per-room speed scaling, Difficulty profile, 2x Fast Forward, or aim slow-mo
     if (!this.enemiesPaused && this.session.state === SessionState.Active && simDt > 0) {
       const diffProfile = DIFFICULTY_PROFILES[this.expansionConfig.difficulty];
       const timeScale = this.timeDilatedTimer > 0 ? 0.25 : 1.0;
       const speedMult = (this.fastForwardActive ? 2.0 : this.isDragging ? 0.35 : 1.0) * timeScale;
-      this.session.stepEnemies(simDt * speedMult, 1.85 * diffProfile.enemySpeedMultiplier);
+      const roomBaseSpeed = getRoomEnemySpeed(this.session.roomNumber);
+      this.session.stepEnemies(simDt * speedMult, roomBaseSpeed * diffProfile.enemySpeedMultiplier);
 
-      this.enemySpawnTimerSec += simDt * speedMult;
-      if (this.enemySpawnTimerSec >= diffProfile.spawnIntervalSec) {
-        this.enemySpawnTimerSec = 0;
-        const spawned = this.session.spawnReinforcement(
-          diffProfile.maxActiveReinforcements,
-          this.expansionConfig.difficulty === 'pro',
-        );
-        if (spawned) {
-          this.spawnRing(spawned.position.x, -spawned.position.y, 0xf43f5e, 2.1);
-          this.sound.playSonarPing();
-          this.emitHud(true);
+      const reinfPolicy = getRoomReinforcementPolicy(this.session.roomNumber);
+      const effectiveMaxReinforcements = Math.min(
+        diffProfile.maxActiveReinforcements,
+        reinfPolicy.maxBonusEnemies,
+      );
+      if (effectiveMaxReinforcements > 0) {
+        this.enemySpawnTimerSec += simDt * speedMult;
+        if (this.enemySpawnTimerSec >= diffProfile.spawnIntervalSec * reinfPolicy.intervalScale) {
+          this.enemySpawnTimerSec = 0;
+          const spawned = this.session.spawnReinforcement(
+            effectiveMaxReinforcements,
+            this.expansionConfig.difficulty === 'pro' && this.session.roomNumber >= 5,
+          );
+          if (spawned) {
+            this.spawnRing(spawned.position.x, -spawned.position.y, 0xf43f5e, 2.1);
+            this.sound.playSonarPing();
+            this.emitHud(true);
+          }
         }
       }
 

@@ -60,12 +60,12 @@ export class EnemyAgent {
     this.chewDuration = chewDuration > 0 ? chewDuration : 0.85;
     this.speedMultiplier =
       archetype === EnemyArchetype.Grunt
-        ? 1.15
+        ? 1.02
         : archetype === EnemyArchetype.Demolisher
-          ? 0.92
+          ? 0.82
           : archetype === EnemyArchetype.CrownBoss
-            ? 0.72
-            : 0.95;
+            ? 0.65
+            : 0.86;
   }
 
   get isAlive(): boolean {
@@ -124,7 +124,7 @@ export class EnemyAgent {
     geometry: ArenaGeometry,
     allEnemies: readonly EnemyAgent[],
     dt: number,
-    baseMoveSpeed = 1.85,
+    baseMoveSpeed = 1.15,
   ): void {
     if (!this.isAlive || dt <= 0) return;
 

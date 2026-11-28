@@ -101,6 +101,7 @@ export interface ExpansionConfig {
   deadAngleIndicator: boolean;    // 73
   persistentTrajectoryPath: boolean; // 126 (Last 3 shots dotted arena path)
   ricochetHistory: boolean;          // 129 (Last 10 shots color-coded hit/miss bounce paths)
+  fullRicochetPathPreview: boolean;  // 130 (Full multi-bounce real-time aim trajectory preview)
 
   // Phase 2: Ricochet Physics & Board Interactions (16–30, 62, 72)
   superElasticWalls: boolean;     // 16
@@ -222,6 +223,7 @@ export interface ExpansionConfig {
   victoryFireworksRicochet: boolean; // 125
   pingAnalytics: boolean;         // 127 (Header heatmap of last 20 tactical pings)
   ammoConsumptionHeatmap: boolean; // 128 (Arena floor heatmap of magazine exhaustion hotspots)
+  damageDealtHeatmap: boolean;    // 131 (Arena floor intensity map of cumulative ricochet damage)
 }
 
 export function createDefaultExpansionConfig(): ExpansionConfig {
@@ -246,6 +248,7 @@ export function createDefaultExpansionConfig(): ExpansionConfig {
     deadAngleIndicator: false,
     persistentTrajectoryPath: false,
     ricochetHistory: false,
+    fullRicochetPathPreview: false,
 
     // Phase 2
     superElasticWalls: true,
@@ -367,6 +370,7 @@ export function createDefaultExpansionConfig(): ExpansionConfig {
     victoryFireworksRicochet: true,
     pingAnalytics: false,
     ammoConsumptionHeatmap: false,
+    damageDealtHeatmap: false,
   };
 }
 
@@ -400,6 +404,7 @@ export const FEATURE_SWITCHBOARD_ITEMS: readonly FeatureSwitchItem[] = [
   { number: 73, key: 'deadAngleIndicator', phase: 1, label: 'Dead-Angle Indicator', summary: 'Dims wall segments blocked from single-bounce target hits' },
   { number: 126, key: 'persistentTrajectoryPath', phase: 1, label: 'Toggle Persistent Trajectory Path', summary: 'Draws faint dotted floor lines tracing your last 3 shots to tune bank geometry' },
   { number: 129, key: 'ricochetHistory', phase: 1, label: 'Toggle Ricochet History', summary: 'Draws persistent color-coded bounce paths of your last 10 shots (emerald hit vs. rose miss)' },
+  { number: 130, key: 'fullRicochetPathPreview', phase: 1, label: 'Toggle Full Ricochet Path Preview', summary: 'Extends your live aim line across all wall reflections before firing for complex geometry' },
 
   // Phase 2
   { number: 16, key: 'superElasticWalls', phase: 2, label: 'Super-Elastic Sweet Spot', summary: '+25% speed surge on 15° incidence sweet-spot wall hits' },
@@ -514,4 +519,5 @@ export const FEATURE_SWITCHBOARD_ITEMS: readonly FeatureSwitchItem[] = [
   { number: 125, key: 'victoryFireworksRicochet', phase: 10, label: 'Victory Fireworks Ricochet', summary: 'Stage clear auto-fires 3 flare rounds along best trajectory' },
   { number: 127, key: 'pingAnalytics', phase: 10, label: 'Toggle Ping Analytics', summary: 'Displays a header heatmap of damage dealt vs. potential across your last 20 pings' },
   { number: 128, key: 'ammoConsumptionHeatmap', phase: 10, label: 'Toggle Ammo Consumption Heatmap', summary: 'Overlays a faint floor heatmap showing where you most frequently exhaust your slug magazine' },
+  { number: 131, key: 'damageDealtHeatmap', phase: 10, label: 'Toggle Damage Dealt Heatmap', summary: 'Overlays a sector intensity map showing where ricochet shots deal the highest cumulative damage' },
 ];
